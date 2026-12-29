@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     cors_allowed_origins: str = "*"
     database_url: str = f"sqlite:///{(ROOT_DIR / 'data' / 'app.db').as_posix()}"
     chroma_path: str = str(ROOT_DIR / "data" / "chroma")
+    rag_backend: str = "tfidf"
     embedding_model: str = "all-MiniLM-L6-v2"
     sentiment_model: str = "cardiffnlp/twitter-roberta-base-sentiment-latest"
     sentiment_backend: str = "sklearn"

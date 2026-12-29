@@ -31,6 +31,58 @@ _chroma_client_instance: Any | None = None
 _collection_instance: Any | None = None
 _kb_checked: bool = False
 _rag_cache: dict[tuple[str, int], dict[str, Any]] = {}
+_tfidf_index: dict[str, Any] | None = None
+
+
+def _build_tfidf_index() -> dict[str, Any]:
+    """Fast in-memory TF-IDF cosine vector index over knowledge_base PDFs/TXT."""
+    from sklearn.feature_extraction.text import TfidfVectorizer
+
+    kb_dir = ROOT_DIR / "data" / "knowledge_base"
+    docs: list[str] = []
+    metas: list[dict[str, Any]] = []
+    for path in sorted(kb_dir.glob("*")):
+        if path.suffix.lower() not in {".pdf", ".txt"}:
+            continue
+        text = load_document_text(path)
+        for i, chunk in enumerate(chunk_text(text)):
+            docs.append(chunk)
+            metas.append({"source": path.name, "chunk": i})
+    if not docs:
+        return {"docs": [], "metas": [], "vectorizer": None, "matrix": None}
+    index_texts = [
+        f"{Path(m['source']).stem.replace('_', ' ')} {Path(m['source']).stem.replace('_', ' ')} {d}"
+        for d, m in zip(docs, metas)
+    ]
+    vectorizer = TfidfVectorizer(stop_words="english", ngram_range=(1, 2), sublinear_tf=True)
+    matrix = vectorizer.fit_transform(index_texts)
+    return {"docs": docs, "metas": metas, "vectorizer": vectorizer, "matrix": matrix}
+
+
+def _query_tfidf(question: str, top_k: int) -> list[dict[str, Any]]:
+    global _tfidf_index
+    from sklearn.metrics.pairwise import cosine_similarity
+
+    if _tfidf_index is None:
+        _tfidf_index = _build_tfidf_index()
+    vectorizer = _tfidf_index["vectorizer"]
+    matrix = _tfidf_index["matrix"]
+    if vectorizer is None or matrix is None or not _tfidf_index["docs"]:
+        return []
+    q_vec = vectorizer.transform([question])
+    sims = cosine_similarity(q_vec, matrix)[0]
+    top_indices = sims.argsort()[::-1][:top_k]
+    contexts: list[dict[str, Any]] = []
+    for idx in top_indices:
+        contexts.append(
+            {
+                "text": _tfidf_index["docs"][int(idx)],
+                "source": _tfidf_index["metas"][int(idx)]["source"],
+                "chunk": _tfidf_index["metas"][int(idx)]["chunk"],
+                "similarity": float(sims[int(idx)]),
+            }
+        )
+    return contexts
 
 
 def _chroma_client():
@@ -107,6 +159,13 @@ def ingest_path(path: Path) -> int:
     chunks = chunk_text(text)
     if not chunks:
         return 0
+    global _tfidf_index
+    _tfidf_index = None
+    _rag_cache.clear()
+    if get_settings().rag_backend.lower() == "tfidf":
+        _tfidf_index = _build_tfidf_index()
+        logger.info("Indexed %s chunks from %s into TF-IDF retriever", len(chunks), path.name)
+        return len(chunks)
     vectors = _encode(chunks)
     collection = get_collection()
     ids = [f"{path.name}-{i}" for i in range(len(chunks))]
@@ -115,7 +174,6 @@ def ingest_path(path: Path) -> int:
     if existing and existing.get("ids"):
         collection.delete(ids=existing["ids"])
     collection.add(ids=ids, documents=chunks, embeddings=vectors, metadatas=metadatas)
-    _rag_cache.clear()
     logger.info("Ingested %s chunks from %s", len(chunks), path.name)
     return len(chunks)
 
@@ -131,37 +189,44 @@ def ingest_knowledge_base() -> dict[str, int]:
 
 def query_rag(question: str, top_k: int = 4) -> dict[str, Any]:
     global _kb_checked
-    cache_key = (" ".join((question or "").lower().split()), int(top_k))
+    cache_key = (
+        " ".join((question or "").lower().split()),
+        int(top_k),
+        getattr(get_settings(), "llm_provider", "static").lower(),
+    )
     cached = _rag_cache.get(cache_key)
     if cached is not None:
         return dict(cached)
 
-    collection = get_collection()
-    if not _kb_checked:
-        if collection.count() == 0:
-            ingest_knowledge_base()
-        _kb_checked = True
-    q_vec = _encode([question])
-    result = collection.query(query_embeddings=q_vec, n_results=top_k)
-    documents = (result.get("documents") or [[]])[0]
-    metadatas = (result.get("metadatas") or [[]])[0]
-    distances = (result.get("distances") or [[]])[0]
-    contexts = []
-    for doc, meta, dist in zip(documents, metadatas, distances):
-        similarity = 1.0 - float(dist) if dist is not None else 0.0
-        contexts.append(
-            {
-                "text": doc,
-                "source": (meta or {}).get("source"),
-                "chunk": (meta or {}).get("chunk"),
-                "similarity": similarity,
-            }
-        )
+    settings = get_settings()
+    if getattr(settings, "rag_backend", "tfidf").lower() == "tfidf":
+        contexts = _query_tfidf(question, top_k)
+    else:
+        collection = get_collection()
+        if not _kb_checked:
+            if collection.count() == 0:
+                ingest_knowledge_base()
+            _kb_checked = True
+        q_vec = _encode([question])
+        result = collection.query(query_embeddings=q_vec, n_results=top_k)
+        documents = (result.get("documents") or [[]])[0]
+        metadatas = (result.get("metadatas") or [[]])[0]
+        distances = (result.get("distances") or [[]])[0]
+        contexts = []
+        for doc, meta, dist in zip(documents, metadatas, distances):
+            similarity = 1.0 - float(dist) if dist is not None else 0.0
+            contexts.append(
+                {
+                    "text": doc,
+                    "source": (meta or {}).get("source"),
+                    "chunk": (meta or {}).get("chunk"),
+                    "similarity": similarity,
+                }
+            )
 
     context_block = "\n\n".join(
         f"[{c['source']} #{c['chunk']}]\n{c['text']}" for c in contexts
     ) or "NO_CONTEXT"
-    settings = get_settings()
     static_answer = None
     if not contexts:
         static_answer = "I do not have matching policy documents in the knowledge base for that question."
@@ -215,7 +280,8 @@ def query_rag(question: str, top_k: int = 4) -> dict[str, Any]:
         "dynamic_answer": dynamic_answer,
         "dynamic_error": dynamic_error,
     }
-    if len(_rag_cache) >= 128:
-        _rag_cache.clear()
-    _rag_cache[cache_key] = response_payload
+    if getattr(get_settings(), "llm_provider", "static").lower() == "static":
+        if len(_rag_cache) >= 128:
+            _rag_cache.clear()
+        _rag_cache[cache_key] = response_payload
     return dict(response_payload)
