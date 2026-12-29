@@ -165,6 +165,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>
 }
 
+async function timedRequest<T>(path: string, init?: RequestInit): Promise<{ data: T; ms: number }> {
+  const start = performance.now()
+  const data = await request<T>(path, init)
+  return { data, ms: Math.round(performance.now() - start) }
+}
+
 function handleEnterSubmit(
   event: KeyboardEvent<HTMLTextAreaElement>,
   disabled: boolean,
@@ -198,12 +204,14 @@ function App() {
   const [message, setMessage] = useState('')
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
+  const [analysisMs, setAnalysisMs] = useState<number | null>(null)
   const [copiedKey, setCopiedKey] = useState('')
 
   // Module 5 RAG state
   const [question, setQuestion] = useState('')
   const [topK, setTopK] = useState(4)
   const [ragReply, setRagReply] = useState<RagReply | null>(null)
+  const [ragMs, setRagMs] = useState<number | null>(null)
   const [uploadMessage, setUploadMessage] = useState('')
   const [uploadError, setUploadError] = useState('')
 
@@ -216,6 +224,7 @@ function App() {
   // Unified Assistant state
   const [assistantPrompt, setAssistantPrompt] = useState('')
   const [assistantReply, setAssistantReply] = useState<AssistantReply | null>(null)
+  const [assistantMs, setAssistantMs] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
 
   async function refreshDashboard() {
@@ -280,14 +289,16 @@ function App() {
     if (!message.trim()) return
     setAnalyzing(true)
     setAnalysis(null)
+    setAnalysisMs(null)
     try {
-      const result = await request<Analysis>('/analyze', {
+      const { data: result, ms } = await timedRequest<Analysis>('/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message, generate_response: true }),
       })
       setAnalysis(result)
-      await refreshDashboard()
+      setAnalysisMs(ms)
+      void refreshDashboard()
     } catch (error) {
       setAnalysis({
         message: error instanceof Error ? error.message : 'Analysis failed.',
@@ -308,16 +319,17 @@ function App() {
     if (!question.trim()) return
     setBusy(true)
     setRagReply(null)
+    setRagMs(null)
     setUploadError('')
     try {
-      setRagReply(
-        await request<RagReply>('/rag/query', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question, top_k: topK }),
-        }),
-      )
-      await refreshDashboard()
+      const { data, ms } = await timedRequest<RagReply>('/rag/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question, top_k: topK }),
+      })
+      setRagReply(data)
+      setRagMs(ms)
+      void refreshDashboard()
     } catch (error) {
       setUploadError(error instanceof Error ? error.message : 'Knowledge query failed.')
     } finally {
@@ -357,16 +369,17 @@ function App() {
     if (!assistantPrompt.trim()) return
     setBusy(true)
     setAssistantReply(null)
+    setAssistantMs(null)
     setUploadError('')
     try {
-      setAssistantReply(
-        await request<AssistantReply>('/assistant', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: assistantPrompt }),
-        }),
-      )
-      await refreshDashboard()
+      const { data, ms } = await timedRequest<AssistantReply>('/assistant', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: assistantPrompt }),
+      })
+      setAssistantReply(data)
+      setAssistantMs(ms)
+      void refreshDashboard()
     } catch (error) {
       setUploadError(error instanceof Error ? error.message : 'Assistant request failed.')
     } finally {
@@ -826,6 +839,7 @@ function App() {
                   <AnalysisResult
                     analysis={analysis}
                     copiedKey={copiedKey}
+                    latencyMs={analysisMs}
                     onCopy={copyValue}
                   />
                 ) : (
@@ -906,7 +920,10 @@ function App() {
                   </form>
                   {ragReply && (
                     <div className="answer-card">
-                      <p className="eyebrow">GROUNDED POLICY ANSWER</p>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                        <p className="eyebrow" style={{ margin: 0 }}>GROUNDED POLICY ANSWER</p>
+                        {ragMs !== null && <span className="latency-pill">⚡ {ragMs} ms</span>}
+                      </div>
                       <p>{ragReply.answer}</p>
                       {ragReply.sources.length > 0 && (
                         <div className="source-list">
@@ -1181,9 +1198,12 @@ function App() {
                 </form>
                 {assistantReply && (
                   <div className="answer-card assistant-answer">
-                    <p className="eyebrow">
-                      {assistantReply.mode.replaceAll('_', ' ').toUpperCase()}
-                    </p>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                      <p className="eyebrow" style={{ margin: 0 }}>
+                        {assistantReply.mode.replaceAll('_', ' ').toUpperCase()}
+                      </p>
+                      {assistantMs !== null && <span className="latency-pill">⚡ {assistantMs} ms</span>}
+                    </div>
                     <p>{assistantReply.answer}</p>
                     {assistantReply.sources.length > 0 && (
                       <div className="source-list">
@@ -1391,10 +1411,12 @@ function VerticalBarChart({
 function AnalysisResult({
   analysis,
   copiedKey,
+  latencyMs,
   onCopy,
 }: {
   analysis: Analysis
   copiedKey: string
+  latencyMs: number | null
   onCopy: (key: string, value: string) => void
 }) {
   const response = analysis.response
@@ -1544,6 +1566,7 @@ function AnalysisResult({
                 ↓ Download .txt
               </button>
               <span className="source-chip">Record #{analysis.record_id ?? '—'}</span>
+              {latencyMs !== null && <span className="latency-pill">⚡ {latencyMs} ms</span>}
               {response.grounding_status && (
                 <span className="source-chip">{response.grounding_status}</span>
               )}

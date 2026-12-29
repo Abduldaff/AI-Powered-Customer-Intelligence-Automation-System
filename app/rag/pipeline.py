@@ -27,17 +27,32 @@ RAG_PROMPT = ChatPromptTemplate.from_messages(
 )
 
 
-def _chroma_client():
-    import chromadb
+_chroma_client_instance: Any | None = None
+_collection_instance: Any | None = None
+_kb_checked: bool = False
+_rag_cache: dict[tuple[str, int], dict[str, Any]] = {}
 
-    settings = get_settings()
-    Path(settings.chroma_path).mkdir(parents=True, exist_ok=True)
-    return chromadb.PersistentClient(path=settings.chroma_path)
+
+def _chroma_client():
+    global _chroma_client_instance
+    if _chroma_client_instance is None:
+        import chromadb
+
+        settings = get_settings()
+        Path(settings.chroma_path).mkdir(parents=True, exist_ok=True)
+        _chroma_client_instance = chromadb.PersistentClient(path=settings.chroma_path)
+    return _chroma_client_instance
 
 
 def get_collection():
-    client = _chroma_client()
-    return client.get_or_create_collection(name="customer_kb", metadata={"hnsw:space": "cosine"})
+    global _collection_instance
+    if _collection_instance is None:
+        client = _chroma_client()
+        _collection_instance = client.get_or_create_collection(
+            name="customer_kb",
+            metadata={"hnsw:space": "cosine"},
+        )
+    return _collection_instance
 
 
 def chunk_text(text: str, chunk_size: int = 700, overlap: int = 120) -> list[str]:
@@ -100,6 +115,7 @@ def ingest_path(path: Path) -> int:
     if existing and existing.get("ids"):
         collection.delete(ids=existing["ids"])
     collection.add(ids=ids, documents=chunks, embeddings=vectors, metadatas=metadatas)
+    _rag_cache.clear()
     logger.info("Ingested %s chunks from %s", len(chunks), path.name)
     return len(chunks)
 
@@ -114,9 +130,17 @@ def ingest_knowledge_base() -> dict[str, int]:
 
 
 def query_rag(question: str, top_k: int = 4) -> dict[str, Any]:
+    global _kb_checked
+    cache_key = (" ".join((question or "").lower().split()), int(top_k))
+    cached = _rag_cache.get(cache_key)
+    if cached is not None:
+        return dict(cached)
+
     collection = get_collection()
-    if collection.count() == 0:
-        ingest_knowledge_base()
+    if not _kb_checked:
+        if collection.count() == 0:
+            ingest_knowledge_base()
+        _kb_checked = True
     q_vec = _encode([question])
     result = collection.query(query_embeddings=q_vec, n_results=top_k)
     documents = (result.get("documents") or [[]])[0]
@@ -182,7 +206,7 @@ def query_rag(question: str, top_k: int = 4) -> dict[str, Any]:
     elif contexts and settings.llm_provider.lower() == "openai":
         dynamic_error = "OpenAI is selected but OPENAI_API_KEY is not configured."
 
-    return {
+    response_payload = {
         "answer": dynamic_answer or static_answer,
         "contexts": contexts,
         "sources": sorted({c["source"] for c in contexts if c.get("source")}),
@@ -191,3 +215,7 @@ def query_rag(question: str, top_k: int = 4) -> dict[str, Any]:
         "dynamic_answer": dynamic_answer,
         "dynamic_error": dynamic_error,
     }
+    if len(_rag_cache) >= 128:
+        _rag_cache.clear()
+    _rag_cache[cache_key] = response_payload
+    return dict(response_payload)

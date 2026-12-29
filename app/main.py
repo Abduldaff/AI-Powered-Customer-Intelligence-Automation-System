@@ -1,3 +1,5 @@
+import threading
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -16,6 +18,41 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    # Pre-warm lightweight ML models so the first API request is fast.
+    try:
+        from app.ml.classifier import load_classifier
+
+        load_classifier()
+        logger.info("Classifier pre-warmed.")
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Classifier pre-warm skipped: %s", exc)
+    try:
+        from app.nlp.sentiment import _sklearn_sentiment
+
+        _sklearn_sentiment()
+        logger.info("Sklearn sentiment pre-warmed.")
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Sentiment pre-warm skipped: %s", exc)
+
+    # Pre-warm spaCy and ChromaDB/RAG in the background so startup stays instant
+    # and the very first user request is already fast.
+    def _background_warm() -> None:
+        try:
+            from app.nlp.extractor import _load_spacy
+
+            _load_spacy()
+            logger.info("spaCy pre-warmed.")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("spaCy pre-warm skipped: %s", exc)
+        try:
+            from app.rag.pipeline import query_rag
+
+            query_rag("refund policy", top_k=2)
+            logger.info("RAG pipeline pre-warmed.")
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("RAG pre-warm skipped: %s", exc)
+
+    threading.Thread(target=_background_warm, daemon=True).start()
     logger.info("API started.")
     yield
 
@@ -41,6 +78,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def add_response_time_header(request: Request, call_next):
+    start = time.perf_counter()
+    response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - start) * 1000.0
+    response.headers["X-Response-Time-Ms"] = f"{elapsed_ms:.1f}"
+    return response
+
 
 app.include_router(health.router, tags=["health"])
 app.include_router(intelligence.router, tags=["intelligence"])

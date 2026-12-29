@@ -35,6 +35,11 @@ Write the customer-facing reply only.
 """
 
 
+RESPONSE_PROMPT = ChatPromptTemplate.from_messages(
+    [("system", SYSTEM_PROMPT), ("human", HUMAN_TEMPLATE)]
+)
+
+
 def _template_reply(payload: dict[str, Any]) -> str:
     entities = payload["entities"]
     message = payload["message"].lower()
@@ -306,9 +311,7 @@ def generate_response(
         "entities": entities,
         "contexts": contexts or [],
     }
-    prompt = ChatPromptTemplate.from_messages(
-        [("system", SYSTEM_PROMPT), ("human", HUMAN_TEMPLATE)]
-    )
+    prompt = RESPONSE_PROMPT
     rendered = prompt.format(**payload)
     static_response = _template_reply(payload)
     dynamic_response = None
