@@ -5,6 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     LLM_PROVIDER=static \
     SENTIMENT_BACKEND=sklearn \
     RAG_BACKEND=tfidf \
+    USE_SPACY=false \
     CORS_ALLOWED_ORIGINS=* \
     DATABASE_URL=sqlite:///./data/app.db
 
@@ -12,8 +13,7 @@ WORKDIR /app
 
 COPY requirements-hf.txt .
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements-hf.txt \
-    && python -m spacy download en_core_web_sm
+    && pip install --no-cache-dir -r requirements-hf.txt
 
 COPY app ./app
 COPY models ./models

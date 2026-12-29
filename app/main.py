@@ -34,23 +34,25 @@ async def lifespan(_: FastAPI):
     except Exception as exc:  # noqa: BLE001
         logger.warning("Sentiment pre-warm skipped: %s", exc)
 
-    # Pre-warm spaCy and ChromaDB/RAG in the background so startup stays instant
-    # and the very first user request is already fast.
+    # Pre-warm lightweight TF-IDF RAG index (< 5 MB RAM) so policy queries are instant.
+    # Heavy spaCy / ChromaDB stay off on low-RAM hosts unless explicitly enabled.
     def _background_warm() -> None:
-        try:
-            from app.nlp.extractor import _load_spacy
+        if settings.use_spacy:
+            try:
+                from app.nlp.extractor import _load_spacy
 
-            _load_spacy()
-            logger.info("spaCy pre-warmed.")
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("spaCy pre-warm skipped: %s", exc)
-        try:
-            from app.rag.pipeline import query_rag
+                _load_spacy()
+                logger.info("spaCy pre-warmed.")
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("spaCy pre-warm skipped: %s", exc)
+        if settings.rag_backend.lower() == "tfidf":
+            try:
+                from app.rag.pipeline import query_rag
 
-            query_rag("refund policy", top_k=2)
-            logger.info("RAG pipeline pre-warmed.")
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("RAG pre-warm skipped: %s", exc)
+                query_rag("refund policy", top_k=2)
+                logger.info("TF-IDF RAG index pre-warmed.")
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("RAG pre-warm skipped: %s", exc)
 
     threading.Thread(target=_background_warm, daemon=True).start()
     logger.info("API started.")

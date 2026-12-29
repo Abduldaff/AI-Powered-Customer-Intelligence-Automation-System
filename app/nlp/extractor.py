@@ -69,6 +69,10 @@ class ExtractedEntities(BaseModel):
 
 @lru_cache(maxsize=1)
 def _load_spacy():
+    from app.config import get_settings
+
+    if not getattr(get_settings(), "use_spacy", False):
+        return None
     try:
         import spacy
 
