@@ -5,12 +5,11 @@ React + TypeScript dashboard built with Vite. It calls the FastAPI backend direc
 ## Local development
 
 ```powershell
-copy .env.example .env
 npm install
 npm run dev
 ```
 
-Set `VITE_API_BASE_URL` in `.env` to the backend URL. The example uses `http://127.0.0.1:8000`; when unset, the app defaults to the production Render API.
+Development mode defaults to the local API at `http://127.0.0.1:8000`. Override `VITE_API_BASE_URL` in a local env file only if you need a different backend.
 
 ## Production build
 
@@ -20,4 +19,4 @@ npm run build
 
 ## Deploy to Vercel
 
-Set the Vercel project root directory to `frontend`, use `npm run build` and `dist`, and configure `VITE_API_BASE_URL` as `https://ai-powered-customer-intelligence.onrender.com`. On the backend, set `CORS_ALLOWED_ORIGINS` to the Vercel site origin and redeploy. `vercel.json` contains the SPA fallback rewrite.
+Set the Vercel project root directory to `frontend`, use `npm run build` and `dist`, and configure `VITE_API_BASE_URL` as `https://ai-powered-customer-intelligence.onrender.com`. On Render, set the backend root to the repository root, health check path to `/health`, and `CORS_ALLOWED_ORIGINS` to the Vercel site origin; then redeploy. The backend Dockerfile uses Render's `PORT` environment variable. `vercel.json` contains the SPA fallback rewrite.

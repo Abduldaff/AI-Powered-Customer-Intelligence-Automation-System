@@ -448,7 +448,8 @@ npm run dev
 2. Use the Vite defaults: build command `npm run build`, output directory `dist`.
 3. Add the environment variable `VITE_API_BASE_URL=https://ai-powered-customer-intelligence.onrender.com` for Production (and Preview if desired), then deploy.
 4. In the Render backend's environment variables, set `CORS_ALLOWED_ORIGINS` to the exact Vercel production origin, for example `https://your-project.vercel.app`. Add additional preview origins as comma-separated values if needed.
-5. Redeploy the backend after changing its environment. Verify `https://ai-powered-customer-intelligence.onrender.com/health` before using the dashboard.
+5. Configure the Render backend service from the repository root, set its health check path to `/health`, and redeploy it. The Dockerfile listens on Render's `PORT` (default `10000`); for Render's native Python runtime, use `uvicorn app.main:app --host 0.0.0.0 --port $PORT` as the start command.
+6. Verify `https://ai-powered-customer-intelligence.onrender.com/health` returns HTTP 200 before using the dashboard. A Render 502 or `x-render-routing: no-deploy` means there is no healthy active backend deployment; CORS changes alone cannot fix that.
 
 The frontend also defaults to the Render API URL when `VITE_API_BASE_URL` is unset. For local development, copy `frontend/.env.example` to `frontend/.env` to use `http://127.0.0.1:8000`. `frontend/vercel.json` sends client-side routes back to the SPA entry point.
 

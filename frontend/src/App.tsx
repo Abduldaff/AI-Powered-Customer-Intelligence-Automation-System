@@ -150,7 +150,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     response = await fetch(`${API_BASE_URL}${path}`, init)
   } catch {
     throw new Error(
-      `Could not reach the API at ${API_BASE_URL}. Confirm FastAPI is running.`,
+      `The browser could not reach the API at ${API_BASE_URL}. Check that Render has a Live deployment and that CORS allows this Vercel origin.`,
     )
   }
 
@@ -388,6 +388,8 @@ function App() {
   }
 
   const summary = history?.summary
+  const backendAvailable = health?.status.toLowerCase() === 'ok'
+  const classifierAvailable = health?.classifier.toLowerCase() === 'ready'
   const positiveCount =
     (summary?.by_sentiment?.positive ?? 0) + (summary?.by_sentiment?.Positive ?? 0)
   const negativeCount =
@@ -569,10 +571,25 @@ function App() {
         <div className="content">
           {(healthError || historyError) && (
             <div className="alert error-alert" role="alert">
-              <strong>Could not load live dashboard data.</strong>
+              <strong>
+                {healthError ? 'Backend unavailable' : 'Could not load history data'}
+              </strong>
               <span>{healthError || historyError}</span>
               {healthError && (
-                <span>Make sure the FastAPI server is running at {API_BASE_URL}.</span>
+                <>
+                  <span>
+                    A Render 502 or “no-deploy” response means the backend has no healthy active deployment.
+                    CORS changes cannot repair an offline service.
+                  </span>
+                  <a
+                    className="health-check-link"
+                    href={`${API_BASE_URL}/health`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Check backend health ↗
+                  </a>
+                </>
               )}
             </div>
           )}
@@ -745,7 +762,15 @@ function App() {
                     <h2>Core platform capabilities</h2>
                     <p>Click any capability to open its live workspace</p>
                   </div>
-                  <span className="tiny-label">6 / 6 ACTIVE</span>
+                  <span className="tiny-label">
+                    {healthError
+                      ? 'BACKEND OFFLINE'
+                      : !health
+                        ? 'CHECKING BACKEND'
+                        : classifierAvailable
+                          ? 'API + CLASSIFIER ONLINE'
+                          : 'CLASSIFIER MISSING'}
+                  </span>
                 </div>
                 <div className="modules-grid">
                   {modules.map((mod) => (
@@ -757,7 +782,30 @@ function App() {
                     >
                       <div className="module-top">
                         <span className="module-num">{mod.num}</span>
-                        <span className="module-status">● Live</span>
+                        <span
+                          className={`module-status ${
+                            healthError ||
+                            (mod.num === 'CLASSIFICATION' &&
+                              health &&
+                              !classifierAvailable)
+                              ? 'unavailable'
+                              : !health
+                                ? 'pending'
+                                : ''
+                          }`}
+                        >
+                          {healthError
+                            ? '● Offline'
+                            : !health
+                              ? '● Checking'
+                              : mod.num === 'CLASSIFICATION'
+                                ? classifierAvailable
+                                  ? '● Model ready'
+                                  : '● Model missing'
+                                : backendAvailable
+                                  ? '● API online'
+                                  : '● API unavailable'}
+                        </span>
                       </div>
                       <strong>{mod.title}</strong>
                       <p>{mod.desc}</p>
@@ -1325,31 +1373,37 @@ function DonutChart({
   }
   const radius = 50
   const circumference = 2 * Math.PI * radius
-  let offset = 0
+  const chartSegments = segments.map((segment, index) => {
+    const previousValue = segments
+      .slice(0, index)
+      .reduce((sum, item) => sum + item.value, 0)
+    return {
+      segment,
+      length: (segment.value / total) * circumference,
+      dashOffset: -(previousValue / total) * circumference,
+    }
+  })
 
   return (
     <div className="donut-wrap">
       <svg className="donut-svg" viewBox="0 0 120 120" role="img" aria-label="Sentiment donut chart">
         <circle cx="60" cy="60" r={radius} fill="none" stroke="#f0eff5" strokeWidth="14" />
-        {segments.map((seg) => {
-          const length = (seg.value / total) * circumference
-          const dashOffset = -offset
-          offset += length
-          return seg.value > 0 ? (
+        {chartSegments.map(({ segment, length, dashOffset }) => (
+          segment.value > 0 ? (
             <circle
-              key={seg.label}
+              key={segment.label}
               cx="60"
               cy="60"
               r={radius}
               fill="none"
-              stroke={seg.color}
+              stroke={segment.color}
               strokeWidth="14"
               strokeDasharray={`${length} ${circumference - length}`}
               strokeDashoffset={dashOffset}
               transform="rotate(-90 60 60)"
             />
           ) : null
-        })}
+        ))}
         <text x="60" y="58" textAnchor="middle" className="donut-center-val">
           {total}
         </text>
