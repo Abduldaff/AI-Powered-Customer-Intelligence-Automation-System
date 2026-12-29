@@ -10,7 +10,7 @@ A customer message is turned into five structured outputs, then optionally a rep
 4. Entities (regex + spaCy)
 5. Knowledge answer (RAG) when the question is about policy
 
-SQLite stores every `/analyze` and `/rag/query` call so the dashboard KPIs are real.
+SQLite stores every `/analyze` and `/rag/query` call so the React dashboard KPIs are real.
 
 ## Why classical ML is still here
 
@@ -45,7 +45,7 @@ flowchart LR
       RAG[ChromaDB + embeddings]
       DB[(SQLite)]
     end
-    UI[Streamlit dashboard]
+    UI[React + Vite dashboard]
     Bitext --> Prep
     B77 --> Prep
     Air --> SentBase

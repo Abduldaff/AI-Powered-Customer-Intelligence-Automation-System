@@ -6,10 +6,12 @@ from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.api.routes import health, history, intelligence, rag
+from app.config import get_settings
 from app.database.session import init_db
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
+settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
@@ -31,7 +33,11 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        origin.strip()
+        for origin in settings.cors_allowed_origins.split(",")
+        if origin.strip()
+    ],
     allow_methods=["*"],
     allow_headers=["*"],
 )

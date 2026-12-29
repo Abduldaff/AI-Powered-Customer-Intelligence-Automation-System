@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     ollama_model: str = ""
     ollama_timeout_seconds: float = 120.0
 
-    api_base_url: str = "https://ai-powered-customer-intelligence.onrender.com"
+    cors_allowed_origins: str = "*"
     database_url: str = f"sqlite:///{(ROOT_DIR / 'data' / 'app.db').as_posix()}"
     chroma_path: str = str(ROOT_DIR / "data" / "chroma")
     embedding_model: str = "all-MiniLM-L6-v2"

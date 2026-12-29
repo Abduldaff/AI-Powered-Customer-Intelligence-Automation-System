@@ -1,6 +1,6 @@
 # AI-Powered Customer Intelligence & Automation System
 
-> A production-style, end-to-end Customer Intelligence platform combining **classical Machine Learning**, **pretrained Transformer NLP**, **rule-based priority detection**, **structured information extraction**, **policy-grounded response generation**, **Retrieval-Augmented Generation (RAG)**, **FastAPI REST API**, **SQLite persistence**, and a **Streamlit operations dashboard**.
+> A production-style, end-to-end Customer Intelligence platform combining **classical Machine Learning**, **pretrained Transformer NLP**, **rule-based priority detection**, **structured information extraction**, **policy-grounded response generation**, **Retrieval-Augmented Generation (RAG)**, a **FastAPI REST API**, **SQLite persistence**, and a **React operations dashboard**.
 
 ---
 
@@ -19,7 +19,7 @@
 11. [Reproducing the Data, Training & Evaluation Pipeline](#11-reproducing-the-data-training--evaluation-pipeline)
 12. [Running the Application](#12-running-the-application)
 13. [REST API Reference](#13-rest-api-reference)
-14. [Streamlit Dashboard Guide](#14-streamlit-dashboard-guide)
+14. [React Dashboard Guide](#14-react-dashboard-guide)
 15. [Testing](#15-testing)
 16. [Troubleshooting](#16-troubleshooting)
 
@@ -39,10 +39,10 @@ Customer Message
    ├──► 4. Information Extraction      (Regex + spaCy NER → validated JSON, null if missing)
    ├──► 5. Policy Retrieval (RAG)      (Sentence Transformers + ChromaDB + source citations)
    ├──► 6. Grounded Reply Generation   (LangChain prompt + Ollama/OpenAI + static fallback)
-   └──► 7. Persistence & Analytics     (SQLite via SQLAlchemy → live Streamlit KPIs)
+   └──► 7. Persistence & Analytics     (SQLite via SQLAlchemy → live React dashboard)
 ```
 
-Everything is exposed through a modular **FastAPI** backend with interactive Swagger docs and consumed by a multi-page **Streamlit** dashboard.
+Everything is exposed through a modular **FastAPI** backend with interactive Swagger docs and consumed by a **React + TypeScript** dashboard built with Vite and deployable on Vercel.
 
 ---
 
@@ -90,7 +90,7 @@ flowchart LR
       DB[("SQLite\nanalysis_history")]
     end
 
-    UI["Streamlit Dashboard\n(frontend/dashboard.py)"]
+    UI["React + Vite Dashboard\n(frontend/src/App.tsx)"]
 
     Bitext --> Prep
     B77 --> Prep
@@ -118,7 +118,7 @@ flowchart LR
 6. **Enrich demo profile** (optional): `app/customer_profiles.py` checks if the message matches one of 3 sample demonstration profiles (`CUST-1001`, `CUST-4421`, `CUST-5502`) to demonstrate CRM lookup. Unknown customers return `null`.
 7. **Retrieve policy context (RAG)**: If the message mentions policy-sensitive terms (`refund`, `return`, `cancel`, `deliver`, `late`, `payment`, `charged`, `deduct`, `card`, `warranty`), top-3 chunks are queried from ChromaDB.
 8. **Generate response**: LangChain formats the system + human prompt with all upstream signals and calls the configured LLM (`ollama` by default, or `openai`). Both `static_response` (policy-grounded template) and `dynamic_response` (LLM output, or `null` + `dynamic_error` if unavailable) are returned alongside metadata (`missing_information`, `action_plan`, `policy_points`, `human_review_required`).
-9. **Persist** the analyzed record to SQLite (`analysis_history`) so Streamlit KPIs and charts reflect real database data.
+9. **Persist** the analyzed record to SQLite (`analysis_history`) so React KPIs and charts reflect real database data.
 
 ---
 
@@ -296,7 +296,10 @@ AI-Powered Customer Intelligence & Automation System/
 │   └── utils/
 │       └── logging.py               # Structured logger configuration
 ├── frontend/
-│   └── dashboard.py                 # 8-page Streamlit dashboard + floating support assistant
+│   ├── src/                          # React + TypeScript dashboard
+│   ├── package.json                  # Frontend dependencies and scripts
+│   ├── .env.example                  # Local Vite API URL
+│   └── vercel.json                   # SPA route fallback for Vercel
 ├── scripts/
 │   ├── download_datasets.py         # Downloads Bitext, BANKING77, and Airline Sentiment
 │   ├── preprocess.py                # Cleans, maps labels, splits, writes docs/preprocessing_report.json
@@ -317,11 +320,10 @@ AI-Powered Customer Intelligence & Automation System/
 ├── models/                          # Saved .joblib artifacts (gitignored)
 ├── evaluation/                      # Metric JSONs & compiled MODEL_EVALUATION_REPORT.md
 ├── docs/                            # ARCHITECTURE.md, DATASETS.md, SAMPLE_API.md, TESTING.md, preprocessing_report.json
-├── tests/                           # Pytest unit & API integration tests (21 tests)
-├── .streamlit/config.toml           # Dark navy & indigo dashboard theme configuration
+├── tests/                           # Pytest unit & API integration tests (22 tests)
 ├── .env.example                     # Safe environment variable template
 ├── pytest.ini                       # Pytest configuration
-├── requirements.txt                 # Python 3.11+ dependencies
+├── requirements.txt                 # Python backend dependencies
 └── README.md                        # This documentation
 ```
 
@@ -371,7 +373,7 @@ Copy `.env.example` to `.env`. Defaults work out of the box with no API keys req
 | `OLLAMA_TIMEOUT_SECONDS` | `120` | Request timeout for Ollama chat generation |
 | `OPENAI_API_KEY` | *(empty)* | Required only if `LLM_PROVIDER=openai` |
 | `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI chat model name |
-| `API_BASE_URL` | Render API URL | FastAPI URL used by the Streamlit frontend; the local `.env.example` overrides it to `http://127.0.0.1:8000` |
+| `CORS_ALLOWED_ORIGINS` | `*` | Comma-separated browser origins allowed to call the API; set this to the deployed Vercel origin in production |
 | `DATABASE_URL` | `sqlite:///./data/app.db` | SQLAlchemy database connection string |
 | `CHROMA_PATH` | `./data/chroma` | Persistent ChromaDB directory |
 | `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Chroma ONNX model by default; custom Sentence Transformers models are optional |
@@ -425,31 +427,30 @@ Start both services in separate terminals with `.venv` activated:
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-**Terminal 2 — Streamlit Dashboard**
+**Terminal 2 — React Dashboard**
 ```powershell
-.\.venv\Scripts\Activate.ps1
-streamlit run frontend\dashboard.py
+cd frontend
+copy .env.example .env
+npm install
+npm run dev
 ```
 
 | Service | URL |
 | --- | --- |
-| **Streamlit Dashboard** | http://127.0.0.1:8501 |
+| **React Dashboard** | http://127.0.0.1:5173 |
 | **Interactive API Docs (Swagger)** | http://127.0.0.1:8000/docs |
 | **Alternative API Docs (ReDoc)** | http://127.0.0.1:8000/redoc |
 | **Health Check** | http://127.0.0.1:8000/health |
 
-### Deploy the Streamlit frontend on Render
+### Deploy the React frontend on Vercel
 
-Deploy the dashboard as a separate **Web Service** from this repository:
+1. Import the repository in Vercel and set **Root Directory** to `frontend`.
+2. Use the Vite defaults: build command `npm run build`, output directory `dist`.
+3. Add the environment variable `VITE_API_BASE_URL=https://ai-powered-customer-intelligence.onrender.com` for Production (and Preview if desired), then deploy.
+4. In the Render backend's environment variables, set `CORS_ALLOWED_ORIGINS` to the exact Vercel production origin, for example `https://your-project.vercel.app`. Add additional preview origins as comma-separated values if needed.
+5. Redeploy the backend after changing its environment. Verify `https://ai-powered-customer-intelligence.onrender.com/health` before using the dashboard.
 
-| Render setting | Value |
-| --- | --- |
-| Runtime | Python |
-| Build command | `pip install -r requirements-frontend.txt` |
-| Start command | `streamlit run frontend/dashboard.py --server.address 0.0.0.0 --server.port $PORT` |
-| Environment variable | `API_BASE_URL=https://ai-powered-customer-intelligence.onrender.com` |
-
-The dashboard uses `API_BASE_URL` for every backend request and defaults to the Render API URL. For local development, `.env.example` sets `http://127.0.0.1:8000`. On Streamlit Community Cloud, optionally set `API_BASE_URL = "https://ai-powered-customer-intelligence.onrender.com"` under **App settings → Secrets**. The frontend requirements file avoids installing the backend's ML dependencies. Verify the backend first at `https://ai-powered-customer-intelligence.onrender.com/health`, and ensure `models/classifier.joblib` and `models/sentiment_sklearn.joblib` are committed so Render can load the trained models.
+The frontend also defaults to the Render API URL when `VITE_API_BASE_URL` is unset. For local development, copy `frontend/.env.example` to `frontend/.env` to use `http://127.0.0.1:8000`. `frontend/vercel.json` sends client-side routes back to the SPA entry point.
 
 For durable production data, configure the backend to use a managed database and persistent/external vector storage; the default SQLite and local Chroma paths are not durable across ephemeral Render instances.
 
@@ -474,19 +475,17 @@ Full real sample **requests and responses** captured directly from the live appl
 
 ---
 
-## 14. Streamlit Dashboard Guide
+## 14. React Dashboard Guide
 
-The dashboard (`frontend/dashboard.py`) uses a dark navy and indigo theme (`.streamlit/config.toml`) and displays **live** metrics fetched from FastAPI + SQLite (no hardcoded statistics):
+The Vite + React dashboard in `frontend/` consumes the FastAPI service directly:
 
-1. **Overview** — Real-time KPI cards (analysed messages, negative %, high+critical count, top category), category/sentiment/priority charts, and model confidence view.
-2. **Message Analysis** — Paste any customer message to inspect classification probabilities, sentiment scores, priority explanation + fired signals, extracted entities JSON, and demo CRM profile match.
-3. **AI Response Generator** — View dynamic LLM response side-by-side with the grounded static template, missing info alerts, recommended action plan, and policy evidence.
-4. **Knowledge Assistant** — Interactive RAG Q&A over the policy PDFs with cited sources and chunk similarity scores.
-5. **Document Library** — Upload new `.pdf` or `.txt` documents directly to `POST /rag/upload` to index them live into ChromaDB.
-6. **History & Analytics** — Browse persisted SQLite records and filterable distributions.
-7. **Settings** — Displays active LLM provider, Ollama endpoint/model, database/vector paths, and active model stack.
-8. **API Documentation** — Endpoint table, link to Swagger UI, and an interactive `/analyze` tester.
-- **Floating Support Bot** — Accessible on every page, backed by `POST /assistant`.
+1. **Overview** — Live record totals, priority KPIs, category distribution, and recent activity.
+2. **Message Analysis** — Runs `/analyze` and displays category, sentiment, priority, extracted entities, and the grounded response.
+3. **Knowledge Base** — Asks questions via `/rag/query` and uploads PDF/TXT documents via `/rag/upload`.
+4. **Assistant** — Sends analytics, policy, and customer-support questions to `/assistant`.
+5. **API documentation** — The sidebar links to the backend's interactive Swagger docs.
+
+Set `VITE_API_BASE_URL` in Vercel to the deployed backend URL. The backend must allow the deployed frontend origin through `CORS_ALLOWED_ORIGINS`.
 
 ---
 
@@ -519,7 +518,7 @@ Test coverage includes:
 | `Ollama generation failed: [WinError 10061]` | Ollama is not running. Either start Ollama and run `ollama pull glm-5.3-flash:cloud`, or rely on the grounded static fallback (always returned). |
 | `spaCy model unavailable` | Run `python -m spacy download en_core_web_sm`. Extractor falls back to regex-only until installed. |
 | First `/rag/query` call is slow | Chroma downloads its ONNX embedding model on first use. Transformer sentiment also downloads Hugging Face weights if `SENTIMENT_BACKEND=transformer`. |
-| Streamlit shows `API Offline` | Check `API_BASE_URL` in the frontend service and ensure the backend `/health` endpoint responds. |
+| React dashboard cannot reach the API | Check `VITE_API_BASE_URL`, verify the backend `/health` endpoint, and set `CORS_ALLOWED_ORIGINS` on Render to include the exact Vercel origin. |
 | PowerShell blocks `.venv\Scripts\Activate.ps1` | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or call `.venv\Scripts\python.exe` directly. |
 
 ---
