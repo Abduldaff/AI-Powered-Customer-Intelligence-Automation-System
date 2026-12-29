@@ -20,6 +20,8 @@ data/app.db
 *.db
 models/*.joblib
 models/*.pkl
+!models/classifier.joblib
+!models/sentiment_sklearn.joblib
 nltk_data/
 
 # OS

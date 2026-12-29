@@ -371,6 +371,7 @@ Copy `.env.example` to `.env`. Defaults work out of the box with no API keys req
 | `OLLAMA_TIMEOUT_SECONDS` | `120` | Request timeout for Ollama chat generation |
 | `OPENAI_API_KEY` | *(empty)* | Required only if `LLM_PROVIDER=openai` |
 | `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI chat model name |
+| `API_BASE_URL` | `http://127.0.0.1:8000` | FastAPI URL used by the Streamlit frontend; set to the Render API URL in production |
 | `DATABASE_URL` | `sqlite:///./data/app.db` | SQLAlchemy database connection string |
 | `CHROMA_PATH` | `./data/chroma` | Persistent ChromaDB directory |
 | `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Chroma ONNX model by default; custom Sentence Transformers models are optional |
@@ -437,6 +438,21 @@ streamlit run frontend\dashboard.py
 | **Alternative API Docs (ReDoc)** | http://127.0.0.1:8000/redoc |
 | **Health Check** | http://127.0.0.1:8000/health |
 
+### Deploy the Streamlit frontend on Render
+
+Deploy the dashboard as a separate **Web Service** from this repository:
+
+| Render setting | Value |
+| --- | --- |
+| Runtime | Python |
+| Build command | `pip install -r requirements-frontend.txt` |
+| Start command | `streamlit run frontend/dashboard.py --server.address 0.0.0.0 --server.port $PORT` |
+| Environment variable | `API_BASE_URL=https://ai-powered-customer-intelligence.onrender.com` |
+
+The dashboard uses `API_BASE_URL` for every backend request. Keep its local default as `http://127.0.0.1:8000`; set the Render backend URL on the frontend service. The frontend requirements file avoids installing the backend's ML dependencies. Verify the backend first at `https://ai-powered-customer-intelligence.onrender.com/health`, and ensure `models/classifier.joblib` and `models/sentiment_sklearn.joblib` are committed so Render can load the trained models.
+
+For durable production data, configure the backend to use a managed database and persistent/external vector storage; the default SQLite and local Chroma paths are not durable across ephemeral Render instances.
+
 ---
 
 ## 13. REST API Reference
@@ -476,7 +492,7 @@ The dashboard (`frontend/dashboard.py`) uses a dark navy and indigo theme (`.str
 
 ## 15. Testing
 
-Run the full automated test suite (21 unit & API integration tests):
+Run the full automated test suite (22 unit & API integration tests):
 
 ```powershell
 pytest -v
@@ -490,6 +506,7 @@ Test coverage includes:
 - `tests/test_extractor.py` — Regex + spaCy extraction
 - `tests/test_customer_profiles.py` — Known demo profile matching vs unknown customer returning `None`
 - `tests/test_rag_pipeline.py` — Static + dynamic RAG responses and fallback behavior
+- `tests/test_sentiment.py` — Lightweight sklearn backend avoids loading the transformer
 - `tests/test_response_generator.py` — Policy-grounded replies, locked-account flow, Ollama chat endpoint mocking
 
 ---
@@ -501,8 +518,8 @@ Test coverage includes:
 | `Classifier not found at models/classifier.joblib` | Run `python scripts\train_classifier.py` to train and save the model. |
 | `Ollama generation failed: [WinError 10061]` | Ollama is not running. Either start Ollama and run `ollama pull glm-5.3-flash:cloud`, or rely on the grounded static fallback (always returned). |
 | `spaCy model unavailable` | Run `python -m spacy download en_core_web_sm`. Extractor falls back to regex-only until installed. |
-| First `/sentiment` or `/rag/query` call is slow | First call downloads Hugging Face weights (`twitter-roberta-base-sentiment-latest` / `all-MiniLM-L6-v2`) into the local cache. Subsequent calls are fast. |
-| Streamlit shows `API offline` | Ensure FastAPI (`uvicorn app.main:app --port 8000`) is running in Terminal 1. |
+| First `/rag/query` call is slow | Chroma downloads its ONNX embedding model on first use. Transformer sentiment also downloads Hugging Face weights if `SENTIMENT_BACKEND=transformer`. |
+| Streamlit shows `API Offline` | Check `API_BASE_URL` in the frontend service and ensure the backend `/health` endpoint responds. |
 | PowerShell blocks `.venv\Scripts\Activate.ps1` | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or call `.venv\Scripts\python.exe` directly. |
 
 ---

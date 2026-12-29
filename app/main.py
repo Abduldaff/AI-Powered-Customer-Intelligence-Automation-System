@@ -22,7 +22,7 @@ app = FastAPI(
     title="AI-Powered Customer Intelligence & Automation System",
     description=(
         "Production-style demo API combining classical ML classification, "
-        "transformer sentiment, rule-based priority, information extraction, "
+        "sklearn sentiment (optional transformer), rule-based priority, information extraction, "
         "grounded response generation, and RAG."
     ),
     version=__version__,

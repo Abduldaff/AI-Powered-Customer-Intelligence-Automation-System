@@ -17,7 +17,7 @@ if str(ROOT) not in sys.path:
 
 from app.config import get_settings
 
-API_URL = "http://127.0.0.1:8000"
+API_URL = get_settings().api_base_url.rstrip("/")
 
 st.set_page_config(
     page_title="ImpactVibes AI — Customer Intelligence",
@@ -242,8 +242,18 @@ def api_get(path: str, default):
         response = httpx.get(f"{API_URL}{path}", timeout=8.0)
         response.raise_for_status()
         return response.json()
-    except Exception:
-        return default
+    except httpx.HTTPStatusError as exc:
+        message = (
+            f"Backend returned HTTP {exc.response.status_code} for {path}: "
+            f"{exc.response.text[:300]}"
+        )
+    except httpx.RequestError as exc:
+        message = f"Could not reach backend at {API_URL}: {exc}"
+    except ValueError:
+        message = f"Backend returned invalid JSON for {path}."
+    if isinstance(default, dict):
+        return {**default, "_api_error": message}
+    return default
 
 
 def api_post(path: str, payload: dict, timeout: float = 120.0):
@@ -251,66 +261,16 @@ def api_post(path: str, payload: dict, timeout: float = 120.0):
         response = httpx.post(f"{API_URL}{path}", json=payload, timeout=timeout)
         response.raise_for_status()
         return response.json(), None
-    except Exception as exc:
-        if path == "/analyze":
-            try:
-                from app.services import run_analysis
-
-                return (
-                    run_analysis(
-                        payload["message"],
-                        generate=payload.get("generate_response", True),
-                    ),
-                    None,
-                )
-            except Exception as local_exc:
-                return None, str(local_exc)
-        if path == "/rag/query":
-            try:
-                from app.rag.pipeline import query_rag
-
-                return query_rag(payload["question"], payload.get("top_k", 4)), None
-            except Exception as local_exc:
-                return None, str(local_exc)
-        if path == "/assistant":
-            try:
-                from app.rag.pipeline import query_rag
-                from app.services import run_analysis
-
-                lowered = payload["message"].lower()
-                if any(
-                    term in lowered
-                    for term in ("refund", "delivery", "cancel", "payment", "warranty", "policy")
-                ):
-                    rag = query_rag(payload["message"], top_k=4)
-                    return (
-                        {
-                            "answer": rag["answer"],
-                            "mode": "knowledge_assistant",
-                            "sources": rag["sources"],
-                            "static_answer": rag["static_answer"],
-                            "dynamic_answer": rag["dynamic_answer"],
-                            "dynamic_error": rag["dynamic_error"],
-                        },
-                        None,
-                    )
-                result = run_analysis(payload["message"], generate=True)
-                resp = result.get("response") or {}
-                return (
-                    {
-                        "answer": resp.get("dynamic_response") or resp.get("response", "Done."),
-                        "mode": "customer_intelligence",
-                        "sources": [],
-                        "analysis": result,
-                        "static_answer": resp.get("static_response"),
-                        "dynamic_answer": resp.get("dynamic_response"),
-                        "dynamic_error": resp.get("dynamic_error"),
-                    },
-                    None,
-                )
-            except Exception as local_exc:
-                return None, str(local_exc)
-        return None, str(exc)
+    except httpx.HTTPStatusError as exc:
+        return (
+            None,
+            f"Backend returned HTTP {exc.response.status_code} for {path}: "
+            f"{exc.response.text[:500]}",
+        )
+    except httpx.RequestError as exc:
+        return None, f"Could not reach backend at {API_URL}: {exc}"
+    except ValueError:
+        return None, f"Backend returned invalid JSON for {path}."
 
 
 def history_data(limit: int = 200) -> dict:
@@ -932,7 +892,9 @@ def page_settings() -> None:
     with c2:
         st.markdown('<div class="panel-card"><div class="panel-title">ML, NLP & Storage</div>', unsafe_allow_html=True)
         st.write(f"**Classifier:** `Linear SVM` (`{settings.classifier_path.name}`)")
-        st.write(f"**Sentiment Model:** `{settings.sentiment_model}`")
+        st.write(f"**Sentiment Backend:** `{settings.sentiment_backend}`")
+        if settings.sentiment_backend == "transformer":
+            st.write(f"**Sentiment Model:** `{settings.sentiment_model}`")
         st.write(f"**Priority Engine:** Transparent 4-level rule engine")
         st.write(f"**Database:** SQLite (`{settings.database_url}`)")
         st.write(f"**Vector Store:** ChromaDB (`{settings.chroma_path}`)")
@@ -951,7 +913,7 @@ def page_api_docs() -> None:
         ("GET", "/health", "Service and classifier model readiness"),
         ("POST", "/analyze", "Full pipeline (ML + Sentiment + Priority + IE + RAG + Reply + SQLite)"),
         ("POST", "/classify", "7-class Linear SVM category prediction with probabilities"),
-        ("POST", "/sentiment", "RoBERTa transformer sentiment scores"),
+        ("POST", "/sentiment", "Sklearn sentiment scores; transformer is optional"),
         ("POST", "/extract", "Regex + spaCy structured JSON extraction"),
         ("POST", "/generate-response", "Context-aware response generation with static fallback"),
         ("POST", "/rag/query", "ChromaDB semantic search & grounded policy answer"),
@@ -1027,7 +989,9 @@ with st.sidebar:
     if health.get("status") == "ok":
         st.markdown('<div class="status-pill status-ok">● API Operational</div>', unsafe_allow_html=True)
     else:
-        st.markdown('<div class="status-pill status-off">● API Offline (Local Fallback)</div>', unsafe_allow_html=True)
+        st.markdown('<div class="status-pill status-off">● API Offline</div>', unsafe_allow_html=True)
+        if health.get("_api_error"):
+            st.caption(health["_api_error"])
 
     st.divider()
     with st.expander("💬 Quick AI Assistant"):
