@@ -22,8 +22,6 @@
 14. [Streamlit Dashboard Guide](#14-streamlit-dashboard-guide)
 15. [Testing](#15-testing)
 16. [Troubleshooting](#16-troubleshooting)
-17. [Demo Script & Interview Talking Points](#17-demo-script--interview-talking-points)
-18. [Submission Checklist](#18-submission-checklist)
 
 ---
 
@@ -507,42 +505,3 @@ Test coverage includes:
 | PowerShell blocks `.venv\Scripts\Activate.ps1` | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or call `.venv\Scripts\python.exe` directly. |
 
 ---
-
-## 17. Demo Script & Interview Talking Points
-
-### 5–10 Minute Demo Video Flow
-1. **(0:00–1:30)** Overview & Architecture — Show `README.md` Mermaid diagram and explain why this is a true ML + NLP + RAG system, not an LLM wrapper.
-2. **(1:30–3:00)** Data & Evaluation — Show `docs/preprocessing_report.json` and `evaluation/MODEL_EVALUATION_REPORT.md` (Linear SVM 96.23% accuracy / 0.9569 macro-F1; sentiment baseline vs zero-shot RoBERTa insight).
-3. **(3:00–5:30)** Live API & Swagger — Open `/docs`, run `/health`, `/classify`, `/extract`, and `/analyze` with a refund + order ID message.
-4. **(5:30–7:00)** RAG Knowledge Assistant — Ask *"How many days do I have to request a refund?"* and show `refund_policy.pdf` citation + excerpt. Upload a sample `.txt` policy file live.
-5. **(7:00–9:00)** Streamlit Dashboard — Walk through Overview KPIs updating from SQLite, Message Analysis, AI Response Generator, History & Analytics, and the floating assistant.
-
-### Key Interview Talking Points
-1. **Why TF-IDF + linear models for classification?** Strong, fast, interpretable n-gram baseline with real confusion matrices and `predict_proba` confidence.
-2. **Why choose `linear_svm` by macro-F1 instead of accuracy?** Macro-F1 weights minority classes like `Customer Complaints` (n=520) equally with `General Enquiry` (n=1,783).
-3. **Why not merge datasets raw?** Different schemas and label ontologies. `app/ml/label_maps.py` makes every mapping explicit and traceable via `original_label`.
-4. **Why a rule engine for priority?** Public datasets lack aligned 4-level priority labels; auditable rules prevent fabricated ground truth and prevent negative tone alone from causing false Critical alerts.
-5. **Why pair every LLM call with a grounded static fallback?** Production resilience — no fake policy hallucinations and zero downtime when an external/local LLM is unavailable.
-
----
-
-## 18. Submission Checklist
-
-Mapped directly to the ImpactVibes Pvt. Ltd. assessment email:
-
-- [x] Complete modular source code (6 mandatory modules + unified assistant)
-- [x] Functional FastAPI backend with working endpoints and Swagger docs
-- [x] Streamlit dashboard reading live SQLite & model outputs
-- [x] Trained ML models (`models/classifier.joblib`, `models/sentiment_sklearn.joblib`)
-- [x] ChromaDB RAG pipeline with 6 demo policy PDFs + live upload
-- [x] Comprehensive `README.md` with setup, architecture, execution, and third-party disclosure
-- [x] Model evaluation report (`evaluation/MODEL_EVALUATION_REPORT.md`) with real script-generated metrics
-- [x] System architecture diagram (`README.md` + `docs/ARCHITECTURE.md`)
-- [x] Sample API requests and real responses (`docs/SAMPLE_API.md`)
-- [x] Automated test suite (`pytest -v` — 21 passing tests)
-- [ ] Initialize Git repo, push to GitHub (keeping `.env` gitignored), and share link
-- [ ] Record 5–10 minute demonstration video following Section 17
-
----
-
-*Built for the **ImpactVibes Pvt. Ltd.** AI/ML Engineer Technical Assessment.*
