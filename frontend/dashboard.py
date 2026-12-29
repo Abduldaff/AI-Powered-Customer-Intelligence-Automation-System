@@ -17,7 +17,16 @@ if str(ROOT) not in sys.path:
 
 from app.config import get_settings
 
-API_URL = get_settings().api_base_url.rstrip("/")
+
+def _api_base_url() -> str:
+    try:
+        configured_url = st.secrets.get("API_BASE_URL")
+    except FileNotFoundError:
+        configured_url = None
+    return str(configured_url or get_settings().api_base_url).rstrip("/")
+
+
+API_URL = _api_base_url()
 
 st.set_page_config(
     page_title="ImpactVibes AI — Customer Intelligence",
@@ -986,8 +995,14 @@ with st.sidebar:
     st.divider()
 
     health = api_get("/health", {"status": "offline", "classifier": "unknown"})
-    if health.get("status") == "ok":
+    if health.get("status") == "ok" and health.get("classifier") == "ready":
         st.markdown('<div class="status-pill status-ok">● API Operational</div>', unsafe_allow_html=True)
+    elif health.get("status") == "ok":
+        st.markdown('<div class="status-pill status-off">● API Online — Classifier Missing</div>', unsafe_allow_html=True)
+        st.caption(
+            "The backend is reachable, but its classifier model is not deployed. "
+            "Add models/classifier.joblib to the repository and redeploy the backend."
+        )
     else:
         st.markdown('<div class="status-pill status-off">● API Offline</div>', unsafe_allow_html=True)
         if health.get("_api_error"):

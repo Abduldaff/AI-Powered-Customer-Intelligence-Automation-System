@@ -371,7 +371,7 @@ Copy `.env.example` to `.env`. Defaults work out of the box with no API keys req
 | `OLLAMA_TIMEOUT_SECONDS` | `120` | Request timeout for Ollama chat generation |
 | `OPENAI_API_KEY` | *(empty)* | Required only if `LLM_PROVIDER=openai` |
 | `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI chat model name |
-| `API_BASE_URL` | `http://127.0.0.1:8000` | FastAPI URL used by the Streamlit frontend; set to the Render API URL in production |
+| `API_BASE_URL` | Render API URL | FastAPI URL used by the Streamlit frontend; the local `.env.example` overrides it to `http://127.0.0.1:8000` |
 | `DATABASE_URL` | `sqlite:///./data/app.db` | SQLAlchemy database connection string |
 | `CHROMA_PATH` | `./data/chroma` | Persistent ChromaDB directory |
 | `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Chroma ONNX model by default; custom Sentence Transformers models are optional |
@@ -449,7 +449,7 @@ Deploy the dashboard as a separate **Web Service** from this repository:
 | Start command | `streamlit run frontend/dashboard.py --server.address 0.0.0.0 --server.port $PORT` |
 | Environment variable | `API_BASE_URL=https://ai-powered-customer-intelligence.onrender.com` |
 
-The dashboard uses `API_BASE_URL` for every backend request. Keep its local default as `http://127.0.0.1:8000`; set the Render backend URL on the frontend service. The frontend requirements file avoids installing the backend's ML dependencies. Verify the backend first at `https://ai-powered-customer-intelligence.onrender.com/health`, and ensure `models/classifier.joblib` and `models/sentiment_sklearn.joblib` are committed so Render can load the trained models.
+The dashboard uses `API_BASE_URL` for every backend request and defaults to the Render API URL. For local development, `.env.example` sets `http://127.0.0.1:8000`. On Streamlit Community Cloud, optionally set `API_BASE_URL = "https://ai-powered-customer-intelligence.onrender.com"` under **App settings → Secrets**. The frontend requirements file avoids installing the backend's ML dependencies. Verify the backend first at `https://ai-powered-customer-intelligence.onrender.com/health`, and ensure `models/classifier.joblib` and `models/sentiment_sklearn.joblib` are committed so Render can load the trained models.
 
 For durable production data, configure the backend to use a managed database and persistent/external vector storage; the default SQLite and local Chroma paths are not durable across ephemeral Render instances.
 
