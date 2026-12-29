@@ -5,7 +5,6 @@ from typing import Any
 
 from langchain_core.prompts import ChatPromptTemplate
 from pypdf import PdfReader
-from sentence_transformers import SentenceTransformer
 
 from app.config import ROOT_DIR, get_settings
 from app.llm.response_generator import generate_ollama_text
@@ -61,14 +60,31 @@ def load_document_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-_embedder: SentenceTransformer | None = None
+_embedder: Any | None = None
 
 
-def embedder() -> SentenceTransformer:
+def embedder() -> Any:
     global _embedder
     if _embedder is None:
-        _embedder = SentenceTransformer(get_settings().embedding_model)
+        settings = get_settings()
+        if settings.embedding_model == "all-MiniLM-L6-v2":
+            from chromadb.utils.embedding_functions.onnx_mini_lm_l6_v2 import (
+                ONNXMiniLM_L6_V2,
+            )
+
+            _embedder = ONNXMiniLM_L6_V2()
+        else:
+            from sentence_transformers import SentenceTransformer
+
+            _embedder = SentenceTransformer(settings.embedding_model)
     return _embedder
+
+
+def _encode(texts: list[str]) -> list[list[float]]:
+    model = embedder()
+    if hasattr(model, "encode"):
+        return model.encode(texts, normalize_embeddings=True).tolist()
+    return model(texts)
 
 
 def ingest_path(path: Path) -> int:
@@ -76,7 +92,7 @@ def ingest_path(path: Path) -> int:
     chunks = chunk_text(text)
     if not chunks:
         return 0
-    vectors = embedder().encode(chunks, normalize_embeddings=True).tolist()
+    vectors = _encode(chunks)
     collection = get_collection()
     ids = [f"{path.name}-{i}" for i in range(len(chunks))]
     metadatas = [{"source": path.name, "chunk": i} for i in range(len(chunks))]
@@ -101,7 +117,7 @@ def query_rag(question: str, top_k: int = 4) -> dict[str, Any]:
     collection = get_collection()
     if collection.count() == 0:
         ingest_knowledge_base()
-    q_vec = embedder().encode([question], normalize_embeddings=True).tolist()
+    q_vec = _encode([question])
     result = collection.query(query_embeddings=q_vec, n_results=top_k)
     documents = (result.get("documents") or [[]])[0]
     metadatas = (result.get("metadatas") or [[]])[0]

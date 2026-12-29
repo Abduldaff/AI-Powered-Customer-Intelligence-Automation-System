@@ -373,8 +373,9 @@ Copy `.env.example` to `.env`. Defaults work out of the box with no API keys req
 | `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI chat model name |
 | `DATABASE_URL` | `sqlite:///./data/app.db` | SQLAlchemy database connection string |
 | `CHROMA_PATH` | `./data/chroma` | Persistent ChromaDB directory |
-| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Sentence Transformers embedding model |
+| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Chroma ONNX model by default; custom Sentence Transformers models are optional |
 | `SENTIMENT_MODEL` | `cardiffnlp/twitter-roberta-base-sentiment-latest` | Hugging Face sentiment model |
+| `SENTIMENT_BACKEND` | `sklearn` | `sklearn` for low-memory inference or `transformer` to opt into the larger Hugging Face model |
 | `API_HOST` / `API_PORT` | `127.0.0.1` / `8000` | FastAPI host and port |
 | `LOG_LEVEL` | `INFO` | Application logging level |
 

@@ -65,7 +65,7 @@ flowchart LR
 1. Validate JSON with Pydantic.
 2. Normalize text.
 3. Vectorize with the saved TF-IDF vocabulary and predict category + probabilities.
-4. Run transformer sentiment (sklearn fallback if the model cannot load).
+4. Run sklearn sentiment by default; transformer sentiment is optional via `SENTIMENT_BACKEND=transformer`.
 5. Apply priority rules. Negative sentiment is not Critical by itself.
 6. Extract entities; missing fields are `null`.
 7. Generate both a grounded static reply and a dynamic reply from the configured provider. The default is local Ollama; if it is unavailable, the static reply is returned and the dynamic failure is reported.

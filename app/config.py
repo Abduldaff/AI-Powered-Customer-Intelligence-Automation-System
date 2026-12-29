@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     chroma_path: str = str(ROOT_DIR / "data" / "chroma")
     embedding_model: str = "all-MiniLM-L6-v2"
     sentiment_model: str = "cardiffnlp/twitter-roberta-base-sentiment-latest"
+    sentiment_backend: str = "sklearn"
 
     api_host: str = "127.0.0.1"
     api_port: int = 8000

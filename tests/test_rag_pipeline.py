@@ -17,10 +17,9 @@ class StubCollection:
 
 
 class StubEmbedder:
-    def encode(self, questions, *, normalize_embeddings):
+    def __call__(self, questions):
         assert questions
-        assert normalize_embeddings is True
-        return SimpleNamespace(tolist=lambda: [[0.1, 0.2]])
+        return [[0.1, 0.2]]
 
 
 def _use_ollama_settings(monkeypatch):
