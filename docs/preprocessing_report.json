@@ -1,0 +1,137 @@
+{
+  "classification_rows": 37718,
+  "classification_train": 29711,
+  "classification_test": 8007,
+  "customer_messages_rows": 37718,
+  "sentiment_rows": 14427,
+  "sentiment_train": 11541,
+  "sentiment_test": 2886,
+  "bitext_after_clean": 24635,
+  "banking77_after_clean": 13083,
+  "airline_after_clean": 14427,
+  "notes": [
+    "Airline tweets are not treated as support tickets.",
+    "Priority labels were not fabricated; a rule engine is used at inference.",
+    "Original labels are preserved in original_label.",
+    "BANKING77 official test split is never used for training."
+  ],
+  "inspections": [
+    {
+      "name": "bitext_raw",
+      "rows": 26872,
+      "columns": [
+        "flags",
+        "instruction",
+        "category",
+        "intent",
+        "response"
+      ],
+      "dtypes": {
+        "flags": "str",
+        "instruction": "str",
+        "category": "str",
+        "intent": "str",
+        "response": "str"
+      },
+      "missing": {
+        "flags": 0,
+        "instruction": 0,
+        "category": 0,
+        "intent": 0,
+        "response": 0
+      },
+      "duplicate_rows": 0,
+      "after_clean": 24635,
+      "mapped_category_counts": {
+        "General Enquiry": 6915,
+        "Account Management": 5443,
+        "Order and Delivery": 4334,
+        "Billing and Payments": 3828,
+        "Refund and Cancellation": 3115,
+        "Customer Complaints": 1000
+      }
+    },
+    {
+      "name": "airline_raw",
+      "rows": 14640,
+      "columns": [
+        "tweet_id",
+        "airline_sentiment",
+        "airline_sentiment_confidence",
+        "negativereason",
+        "negativereason_confidence",
+        "airline",
+        "airline_sentiment_gold",
+        "name",
+        "negativereason_gold",
+        "retweet_count",
+        "text",
+        "tweet_coord",
+        "tweet_created",
+        "tweet_location",
+        "user_timezone"
+      ],
+      "dtypes": {
+        "tweet_id": "int64",
+        "airline_sentiment": "str",
+        "airline_sentiment_confidence": "float64",
+        "negativereason": "str",
+        "negativereason_confidence": "float64",
+        "airline": "str",
+        "airline_sentiment_gold": "str",
+        "name": "str",
+        "negativereason_gold": "str",
+        "retweet_count": "int64",
+        "text": "str",
+        "tweet_coord": "str",
+        "tweet_created": "str",
+        "tweet_location": "str",
+        "user_timezone": "str"
+      },
+      "missing": {
+        "tweet_id": 0,
+        "airline_sentiment": 0,
+        "airline_sentiment_confidence": 0,
+        "negativereason": 5462,
+        "negativereason_confidence": 4118,
+        "airline": 0,
+        "airline_sentiment_gold": 14600,
+        "name": 0,
+        "negativereason_gold": 14608,
+        "retweet_count": 0,
+        "text": 0,
+        "tweet_coord": 13621,
+        "tweet_created": 0,
+        "tweet_location": 4733,
+        "user_timezone": 4820
+      },
+      "duplicate_rows": 36,
+      "after_clean": 14427,
+      "sentiment_counts": {
+        "negative": 9080,
+        "neutral": 3057,
+        "positive": 2290
+      }
+    },
+    {
+      "name": "banking77_raw",
+      "train_rows": 10003,
+      "test_rows": 3080,
+      "columns": [
+        "text",
+        "label",
+        "label_id"
+      ],
+      "after_clean": 13083,
+      "mapped_category_counts": {
+        "Billing and Payments": 4390,
+        "Technical Support": 2334,
+        "General Enquiry": 1608,
+        "Customer Complaints": 1524,
+        "Account Management": 1412,
+        "Refund and Cancellation": 995,
+        "Order and Delivery": 820
+      }
+    }
+  ]
+}

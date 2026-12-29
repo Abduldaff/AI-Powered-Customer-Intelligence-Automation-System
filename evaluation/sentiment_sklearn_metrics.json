@@ -1,0 +1,41 @@
+{
+  "model": "tfidf_logistic_regression",
+  "accuracy": 0.7955647955647955,
+  "macro_f1": 0.7491298593955805,
+  "classification_report": {
+    "negative": {
+      "precision": 0.8899188876013905,
+      "recall": 0.8458149779735683,
+      "f1-score": 0.8673066064370413,
+      "support": 1816.0
+    },
+    "neutral": {
+      "precision": 0.6034732272069464,
+      "recall": 0.6813725490196079,
+      "f1-score": 0.6400613967766692,
+      "support": 612.0
+    },
+    "positive": {
+      "precision": 0.7313432835820896,
+      "recall": 0.7489082969432315,
+      "f1-score": 0.7400215749730313,
+      "support": 458.0
+    },
+    "accuracy": 0.7955647955647955,
+    "macro avg": {
+      "precision": 0.7415784661301421,
+      "recall": 0.7586986079788026,
+      "f1-score": 0.7491298593955805,
+      "support": 2886.0
+    },
+    "weighted avg": {
+      "precision": 0.8040102352097622,
+      "recall": 0.7955647955647955,
+      "f1-score": 0.7989176207396524,
+      "support": 2886.0
+    }
+  },
+  "train_rows": 11541,
+  "test_rows": 2886,
+  "note": "Baseline only. Production sentiment uses a pretrained transformer."
+}

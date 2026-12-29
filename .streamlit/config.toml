@@ -1,0 +1,14 @@
+[theme]
+base = "dark"
+primaryColor = "#6366F1"
+backgroundColor = "#080D1B"
+secondaryBackgroundColor = "#111A31"
+textColor = "#EDF2FF"
+font = "sans serif"
+borderColor = "#24325B"
+chartCategoricalColors = ["#6366F1", "#22D3EE", "#10B981", "#F59E0B", "#F43F5E", "#A78BFA", "#38BDF8"]
+paddingTop = "1.2rem"
+paddingBottom = "1.5rem"
+
+[server]
+headless = true

@@ -1,0 +1,28 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.idea/
+.vscode/
+*.log
+
+# Local artifacts
+data/raw/**
+!data/raw/.gitkeep
+data/processed/**
+!data/processed/.gitkeep
+data/chroma/
+data/app.db
+*.db
+models/*.joblib
+models/*.pkl
+nltk_data/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,54 @@
+{
+  "data_origin": "synthetic_gold_set",
+  "n_examples": 3,
+  "entity_precision": 1.0,
+  "entity_recall": 1.0,
+  "entity_f1": 1.0,
+  "per_field": {
+    "customer_name": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    },
+    "customer_id": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0
+    },
+    "order_id": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0
+    },
+    "product_name": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    },
+    "payment_amount": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    },
+    "purchase_date": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    },
+    "requested_action": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0
+    },
+    "contact_email": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    },
+    "contact_phone": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    }
+  }
+}

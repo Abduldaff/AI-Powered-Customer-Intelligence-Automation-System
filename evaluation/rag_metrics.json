@@ -1,0 +1,60 @@
+{
+  "n_cases": 4,
+  "source_correct_rate": 1.0,
+  "faithfulness_keyword_rate": 1.0,
+  "cases": [
+    {
+      "question": "How many days do I have to request a refund for unused items?",
+      "expected_source": "refund_policy.pdf",
+      "must_contain": "14",
+      "retrieved_sources": [
+        "cancellation_policy.pdf",
+        "customer_faq.pdf",
+        "refund_policy.pdf"
+      ],
+      "source_correct": true,
+      "answer_faithful_contains_expected": true,
+      "answer_preview": "Based on refund_policy.pdf: DEMO REFUND POLICY \u2014 ImpactVibes Sample Knowledge Base This document is a demonstration policy for the assignment. It is not a real company policy. Standard refund window: 14 days from delivery for unopened items"
+    },
+    {
+      "question": "What is the standard delivery time after dispatch?",
+      "expected_source": "delivery_policy.pdf",
+      "must_contain": "3 to 5",
+      "retrieved_sources": [
+        "customer_faq.pdf",
+        "delivery_policy.pdf",
+        "refund_policy.pdf"
+      ],
+      "source_correct": true,
+      "answer_faithful_contains_expected": true,
+      "answer_preview": "Based on delivery_policy.pdf: DEMO DELIVERY POLICY \u2014 ImpactVibes Sample Knowledge Base This document is a demonstration policy for the assignment. It is not a real company policy. Standard delivery: 3 to 5 business days after dispatch. Expr"
+    },
+    {
+      "question": "Can I cancel an order after it has been dispatched?",
+      "expected_source": "cancellation_policy.pdf",
+      "must_contain": "return",
+      "retrieved_sources": [
+        "cancellation_policy.pdf",
+        "customer_faq.pdf",
+        "delivery_policy.pdf"
+      ],
+      "source_correct": true,
+      "answer_faithful_contains_expected": true,
+      "answer_preview": "Based on cancellation_policy.pdf: DEMO CANCELLATION POLICY \u2014 ImpactVibes Sample Knowledge Base This document is a demonstration policy for the assignment. It is not a real company policy. An order can be cancelled in full if it has not been"
+    },
+    {
+      "question": "What warranty does AuraPulse Headphones include?",
+      "expected_source": "product_information.pdf",
+      "must_contain": "1-year",
+      "retrieved_sources": [
+        "customer_faq.pdf",
+        "product_information.pdf",
+        "refund_policy.pdf"
+      ],
+      "source_correct": true,
+      "answer_faithful_contains_expected": true,
+      "answer_preview": "Based on product_information.pdf: DEMO PRODUCT INFORMATION \u2014 ImpactVibes Sample Knowledge Base This document is a demonstration policy for the assignment. It is not a real company policy. AuraPulse Headphones: wireless, 30-hour battery, 1-y"
+    }
+  ],
+  "note": "Keyword faithfulness is a conservative check, not an LLM-as-judge score."
+}

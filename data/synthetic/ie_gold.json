@@ -1,0 +1,44 @@
+[
+  {
+    "text": "Hi, my name is Priya Sharma, customer ID CUST-4421. Order ORD-998877 for AuraPulse Headphones charged $129.00 on 2024-11-02. Please refund it. Email priya.sharma@example.com",
+    "gold": {
+      "customer_name": "Priya Sharma",
+      "customer_id": "CUST-4421",
+      "order_id": "ORD-998877",
+      "product_name": "AuraPulse Headphones",
+      "payment_amount": "$129.00",
+      "purchase_date": "2024-11-02",
+      "requested_action": "request refund",
+      "contact_email": "priya.sharma@example.com",
+      "contact_phone": null
+    }
+  },
+  {
+    "text": "Account 8812, I need to cancel order AB12-33445. Call me at +1-415-555-0199.",
+    "gold": {
+      "customer_name": null,
+      "customer_id": "8812",
+      "order_id": "AB12-33445",
+      "product_name": null,
+      "payment_amount": null,
+      "purchase_date": null,
+      "requested_action": "cancel order",
+      "contact_email": null,
+      "contact_phone": "+1-415-555-0199"
+    }
+  },
+  {
+    "text": "Just saying thanks for the fast help yesterday.",
+    "gold": {
+      "customer_name": null,
+      "customer_id": null,
+      "order_id": null,
+      "product_name": null,
+      "payment_amount": null,
+      "purchase_date": null,
+      "requested_action": null,
+      "contact_email": null,
+      "contact_phone": null
+    }
+  }
+]

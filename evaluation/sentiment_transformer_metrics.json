@@ -1,0 +1,40 @@
+{
+  "model": "cardiffnlp/twitter-roberta-base-sentiment-latest",
+  "dataset": "twitter_us_airline_sentiment_test_split",
+  "accuracy": 0.7706167706167706,
+  "macro_f1": 0.7299490833858387,
+  "classification_report": {
+    "negative": {
+      "precision": 0.9416445623342176,
+      "recall": 0.7819383259911894,
+      "f1-score": 0.8543922984356197,
+      "support": 1816.0
+    },
+    "neutral": {
+      "precision": 0.521108179419525,
+      "recall": 0.6454248366013072,
+      "f1-score": 0.5766423357664233,
+      "support": 612.0
+    },
+    "positive": {
+      "precision": 0.6596774193548387,
+      "recall": 0.8930131004366813,
+      "f1-score": 0.7588126159554731,
+      "support": 458.0
+    },
+    "accuracy": 0.7706167706167706,
+    "macro avg": {
+      "precision": 0.707476720369527,
+      "recall": 0.7734587543430592,
+      "f1-score": 0.7299490833858387,
+      "support": 2886.0
+    },
+    "weighted avg": {
+      "precision": 0.8077189844311173,
+      "recall": 0.7706167706167706,
+      "f1-score": 0.7803249139139788,
+      "support": 2886.0
+    }
+  },
+  "test_rows": 2886
+}
